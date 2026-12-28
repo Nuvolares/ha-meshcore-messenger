@@ -18,7 +18,7 @@
  * through the MeshCore integration's own actions (meshcore.send_message / send_channel_message).
  */
 
-const VERSION = "0.7.1";
+const VERSION = "0.7.2";
 const DOMAIN = "meshcore_messenger";
 const ENTITY = "sensor.meshcore_messenger_unread_messages";
 const TEXT_MAX_BYTES = 160; // MeshCore firmware MAX_TEXT_LEN
@@ -50,10 +50,24 @@ export function chKey(idx) {
   return `ch:${Number(idx)}`;
 }
 
+/** The clock of the house: a Date whose hours and day are those at Home Assistant's place, wherever the browser is. */
+let houseZone;
+export const setHouseZone = (hass) => { houseZone = hass?.config?.time_zone || houseZone; };
+export function houseTime(t = Date.now(), zone = houseZone) {
+  const d = new Date(t);
+  if (!zone || Number.isNaN(+d)) return d;
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(d).map((x) => [x.type, Number(x.value)]));
+    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  } catch {
+    return d; // a browser that doesn't know the zone
+  }
+}
+
 /** "14:05" today, "Mon 14:05" this week, else "Dec 3". `ts` and `now` are in seconds. */
 export function fmtTime(ts, now = Date.now() / 1000, locale = undefined) {
-  const d = new Date(ts * 1000);
-  const n = new Date(now * 1000);
+  const d = houseTime(ts * 1000);
+  const n = houseTime(now * 1000);
   const time = d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
   if (d.toDateString() === n.toDateString()) return time;
   if (now - ts < 6 * 86400) return `${d.toLocaleDateString(locale, { weekday: "short" })} ${time}`;
@@ -252,6 +266,7 @@ class TileBase extends Base {
   }
 
   set hass(hass) {
+    setHouseZone(hass);
     this._hass = hass;
     hub.setHass(hass);
     this._render();
@@ -1255,6 +1270,7 @@ class MeshCoreMessengerPageCard extends Base {
   }
 
   set hass(hass) {
+    setHouseZone(hass);
     hub.setHass(hass);
   }
 
@@ -1276,6 +1292,7 @@ class FormEditor extends Base {
   }
 
   set hass(hass) {
+    setHouseZone(hass);
     this._hass = hass;
     this._render();
   }

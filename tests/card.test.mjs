@@ -78,3 +78,12 @@ test("group forms", async () => {
   assert.match(contactsText({ saved: 300, max: 350, percent: 86, state: "nearly_full" }), /nearly full/);
   assert.equal(contactsText({ saved: null }), "");
 });
+
+import { houseTime } from "../custom_components/meshcore_messenger/frontend/meshcore-messenger-card.js";
+test("clock follows the house, not the browser", () => {
+  const t = Date.UTC(2026, 11, 28, 4, 30); // Dec 27, 11:30 PM in New York
+  const f = (z) => { const d = houseTime(t, z); return [d.getDate(), d.getHours(), d.getMinutes()]; };
+  assert.deepEqual(f("America/New_York"), [27, 23, 30]);
+  assert.deepEqual(f("Europe/Berlin"), [28, 5, 30]);
+  assert.equal(+houseTime(t, "No/Zone"), t);
+});

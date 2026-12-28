@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 — 2026-12-28
+
+- Clock, dates and times always follow Home Assistant's time zone, not the one of the browser you are looking from.
+
 ## 0.7.1 — 2026-12-25
 
 - The first look at the radio after a start didn't run ("is not the running loop" in the log). The regular checks were not affected.
